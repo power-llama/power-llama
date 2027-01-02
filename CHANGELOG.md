@@ -4,6 +4,8 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+- The picture of a slide no longer shakes while the song plays, in the themes of the modern view that have one.
+
 ## [1.0.0-beta2] - 2027-01-02
 
 - Every button and slide of the main window, the equalizer and the playlist says what it does in the place of the title

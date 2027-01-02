@@ -15,6 +15,7 @@ use eframe::egui::{
     Sense, Stroke, StrokeKind, Vec2, ViewportCommand, ViewportId, WidgetInfo,
     text::{LayoutJob, TextWrapping},
 };
+use eframe::emath::GuiRounding;
 
 use super::command::Command;
 use super::dialogs::Paste;
@@ -203,7 +204,12 @@ fn slide(
         let left = handle
             .left()
             .clamp(window.left(), window.right() - handle.width());
-        let handle = Rect::from_min_size(Pos2::new(left, handle.top()), handle.size());
+        // On whole pixels, and always as large: it would shake.
+        let pixels = ui.pixels_per_point();
+        let handle = Rect::from_min_size(
+            Pos2::new(left, handle.top()).round_to_pixels(pixels),
+            handle.size().round_to_pixels(pixels),
+        );
         let corner = radius(look.handle.rounding);
         theme.fill(painter, handle, corner, &look.handle.background);
     }
