@@ -74,6 +74,8 @@ pub(super) struct Modern {
     volume: Option<f32>,
     cover: cover::Cover,
     title: moving::Moving,
+    /// Below the title, with the album in the large player.
+    artist: moving::Moving,
 }
 
 /// The field that only leaves some lines in the playlist.
@@ -625,7 +627,10 @@ impl App {
             .title
             .write(ui, text, &title, font, theme.song.title);
         let text = text.with_min_y(text.top() + height + 2.0);
-        write(ui, text, &artist, theme.font(ui, 15.0), theme.song.artist);
+        let font = theme.font(ui, 15.0);
+        self.modern
+            .artist
+            .write(ui, text, &artist, font, theme.song.artist);
 
         let bars = place.with_min_y(place.bottom() - 56.0);
         let label = self.i18n.text("display-hint-visualizer");
