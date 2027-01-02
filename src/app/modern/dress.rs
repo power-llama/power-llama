@@ -9,6 +9,7 @@ use eframe::egui::{
     self, Color32, ColorImage, CornerRadius, FontId, Mesh, Painter, Pos2, Rect, Stroke, StrokeKind,
     TextureFilter, TextureHandle, TextureOptions, TextureWrapMode, Vec2,
 };
+use eframe::emath::GuiRounding;
 use eframe::epaint::RectShape;
 use image::RgbaImage;
 
@@ -117,6 +118,14 @@ fn shown(place: Rect, whole: Rect, picture: Vec2, fit: Fit) -> Rect {
     Rect::from_min_max(at(place.min), at(place.max))
 }
 
+/// The same, with the place on whole pixels. egui puts it there anyway, and would stretch the picture to
+/// fit: that of a slide would shake while it moves.
+fn steady(place: Rect, whole: Rect, picture: Vec2, fit: Fit, pixels: f32) -> (Rect, Rect) {
+    let place = place.round_to_pixels(pixels);
+    let whole = whole.round_to_pixels(pixels);
+    (place, shown(place, whole, picture, fit))
+}
+
 /// The points around a place with round corners, clockwise.
 fn outline(place: Rect, corner: CornerRadius, grow: f32) -> Vec<Pos2> {
     const STEPS: usize = 8;
@@ -210,9 +219,13 @@ impl Dress {
             Fill::Picture(picture) => {
                 if let Some(texture) = self.textures.get(&picture.image) {
                     let size = texture.handle.resolution_vec2();
-                    let uv = shown(place, whole, size, picture.fit);
-                    let shape = RectShape::filled(place, corner, Color32::WHITE);
-                    painter.add(shape.with_texture(texture.handle.id(), uv));
+                    let pixels = painter.ctx().pixels_per_point();
+                    let (place, uv) = steady(place, whole, size, picture.fit, pixels);
+                    // Nothing is left of less than half a pixel.
+                    if place.is_positive() {
+                        let shape = RectShape::filled(place, corner, Color32::WHITE);
+                        painter.add(shape.with_texture(texture.handle.id(), uv));
+                    }
                 }
                 if picture.shade != theme::NONE {
                     painter.rect_filled(place, corner, color(picture.shade));
@@ -305,6 +318,22 @@ mod tests {
             shown(window, window, size, Fit::Tile(Some(20.0))),
             rect(0.0, 0.0, 10.0, 5.0)
         );
+    }
+
+    #[test]
+    fn pictures_do_not_shake_while_a_slide_moves() {
+        let size = Vec2::new(80.0, 40.0);
+        for pixels in [1.0, 1.25, 2.0] {
+            let whole = rect(10.3, 10.0, 200.0, 20.0);
+            let tile = whole.round_to_pixels(pixels).height() * 2.0;
+            for step in 1..400 {
+                let part = whole.with_max_x(whole.left() + step as f32 * 0.37 + 1.0);
+                let (place, uv) = steady(part, whole, size, Fit::Tile(None), pixels);
+                // What egui draws is what the picture was measured for.
+                assert_eq!(place, place.round_to_pixels(pixels));
+                assert!((place.width() / uv.width() - tile).abs() < 0.01, "{part:?}");
+            }
+        }
     }
 
     #[test]
