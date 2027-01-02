@@ -6,6 +6,7 @@ pub(super) mod dress;
 mod equalizer;
 mod icons;
 mod list;
+mod moving;
 mod small;
 
 use std::time::{Duration, Instant};
@@ -73,6 +74,9 @@ pub(super) struct Modern {
     /// Before the sound was cut.
     volume: Option<f32>,
     cover: cover::Cover,
+    title: moving::Moving,
+    /// Below the title, with the album in the large player.
+    artist: moving::Moving,
 }
 
 /// The field that only leaves some lines in the playlist.
@@ -105,11 +109,15 @@ fn write(ui: &egui::Ui, place: Rect, text: &str, font: FontId, ink: Color) -> f3
 
 /// In the middle of the height.
 fn write_line(ui: &egui::Ui, place: Rect, text: &str, font: FontId, ink: Color) {
+    write(ui, middle(ui, place, &font), text, font, ink);
+}
+
+/// The place of a line in the middle of the height.
+fn middle(ui: &egui::Ui, place: Rect, font: &FontId) -> Rect {
     let height = ui
         .painter()
         .layout_no_wrap("Hp".to_owned(), font.clone(), Color32::WHITE);
-    let top = place.center().y - height.size().y / 2.0;
-    write(ui, place.with_min_y(top), text, font, ink);
+    place.with_min_y(place.center().y - height.size().y / 2.0)
 }
 
 /// What a button is made of.
@@ -383,7 +391,12 @@ impl App {
             (viewport.maximized == Some(true), input.content_rect())
         });
         if let Some((_, since)) = &self.message {
-            match MESSAGE.checked_sub(since.elapsed()) {
+            // The small player shows it in the place of the title: long enough to read its end.
+            let turn = match self.config.modern.small {
+                true => self.modern.title.turn(),
+                false => Duration::ZERO,
+            };
+            match MESSAGE.max(turn).checked_sub(since.elapsed()) {
                 Some(left) => ctx.request_repaint_after(left),
                 None => self.message = None,
             }
@@ -614,15 +627,16 @@ impl App {
             Pos2::new(place.left(), square.bottom() + 8.0),
             place.right_bottom(),
         );
-        let height = write(
-            ui,
-            text,
-            &title,
-            theme.title_font(ui, 26.0),
-            theme.song.title,
-        );
+        let font = theme.title_font(ui, 26.0);
+        let height = self
+            .modern
+            .title
+            .write(ui, text, &title, font, theme.song.title);
         let text = text.with_min_y(text.top() + height + 2.0);
-        write(ui, text, &artist, theme.font(ui, 15.0), theme.song.artist);
+        let font = theme.font(ui, 15.0);
+        self.modern
+            .artist
+            .write(ui, text, &artist, font, theme.song.artist);
 
         let bars = place.with_min_y(place.bottom() - 56.0);
         let label = self.i18n.text("display-hint-visualizer");

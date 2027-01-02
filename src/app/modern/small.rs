@@ -5,7 +5,7 @@ use eframe::egui::{
 };
 
 use super::icons::Icon;
-use super::{Look, MOUSE, button, color, radius, write_line};
+use super::{Look, MOUSE, button, color, middle, radius};
 use crate::app::App;
 use crate::app::command::Command;
 use crate::app::menu::Page;
@@ -81,13 +81,10 @@ impl App {
         let message = self.message.as_ref().map(|(text, _)| text.as_str());
         let text = message.unwrap_or(&title);
         let font = theme.title_font(ui, 18.0);
-        write_line(
-            ui,
-            top.with_max_x(right - 4.0),
-            text,
-            font,
-            theme.song.title,
-        );
+        let place = middle(ui, top.with_max_x(right - 4.0), &font);
+        self.modern
+            .title
+            .write(ui, place, text, font, theme.song.title);
 
         let (line, _) = rest.split_top_bottom_at_y(rest.top() + 18.0);
         let time = self.time_line();
@@ -113,7 +110,11 @@ impl App {
         }
         if let Some(artist) = &self.metadata.artist {
             let room = line.with_max_x(time.left() - 8.0);
-            write_line(ui, room, artist, theme.font(ui, 14.0), theme.song.artist);
+            let font = theme.font(ui, 14.0);
+            let place = middle(ui, room, &font);
+            self.modern
+                .artist
+                .write(ui, place, artist, font, theme.song.artist);
         }
 
         let middle = if is_edge {

@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org).
 ## [Unreleased]
 
 - The picture of a slide no longer shakes while the song plays, in the themes of the modern view that have one.
+- The title, the artist and the album scroll in the modern view, large or small, when they are too long, instead of being
+  cut.
 
 ## [1.0.0-beta2] - 2027-01-02
 
