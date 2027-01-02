@@ -5,7 +5,7 @@ use eframe::egui::{
 };
 
 use super::icons::Icon;
-use super::{Look, MOUSE, button, color, radius, write_line};
+use super::{Look, MOUSE, button, color, middle, radius, write_line};
 use crate::app::App;
 use crate::app::command::Command;
 use crate::app::menu::Page;
@@ -81,13 +81,10 @@ impl App {
         let message = self.message.as_ref().map(|(text, _)| text.as_str());
         let text = message.unwrap_or(&title);
         let font = theme.title_font(ui, 18.0);
-        write_line(
-            ui,
-            top.with_max_x(right - 4.0),
-            text,
-            font,
-            theme.song.title,
-        );
+        let place = middle(ui, top.with_max_x(right - 4.0), &font);
+        self.modern
+            .title
+            .write(ui, place, text, font, theme.song.title);
 
         let (line, _) = rest.split_top_bottom_at_y(rest.top() + 18.0);
         let time = self.time_line();
