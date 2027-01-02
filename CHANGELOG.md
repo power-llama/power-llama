@@ -4,6 +4,9 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+- The title, the artist and the album scroll in the modern view, large or small, when they are too long, instead of being
+  cut.
+
 ## [1.0.0-beta2] - 2027-01-02
 
 - Every button and slide of the main window, the equalizer and the playlist says what it does in the place of the title
